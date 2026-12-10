@@ -22,4 +22,15 @@ try {
 } finally {
     Pop-Location
 }
-Write-Output (Join-Path $project 'app\build\outputs\apk\debug\app-debug.apk')
+$apk = Join-Path $project 'app\build\outputs\apk\debug\app-debug.apk'
+$versionLine = Get-Content -LiteralPath (Join-Path $project 'app\build.gradle.kts') |
+    Select-String 'versionName\s*=\s*"([^"]+)"' | Select-Object -First 1
+$version = $versionLine.Matches.Groups[1].Value
+if (-not $version) { throw 'Android versionName not found.' }
+$distribution = Join-Path $workspace 'dist-mobile'
+New-Item -ItemType Directory -Force -Path $distribution | Out-Null
+Get-ChildItem -LiteralPath $distribution -File -Filter 'OPB-v*.apk' -ErrorAction SilentlyContinue |
+    Remove-Item -Force
+$namedApk = Join-Path $distribution "OPB-v$version.apk"
+Copy-Item -LiteralPath $apk -Destination $namedApk -Force
+Write-Output $namedApk

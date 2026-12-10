@@ -12,7 +12,7 @@ OpenIPC Phone Bridge chuyển hình ảnh màn hình Android đang chạy PixelP
 
 ### Bước 1: Tải APK
 
-Tải file `OpenIPCPhoneBridge-0.1.0-debug.apk` về điện thoại Android.
+Tải file `OPB-v1.0.1.apk` về điện thoại Android.
 
 ### Bước 2: Cho phép cài APK
 
@@ -40,11 +40,11 @@ Mở PixelPilot và để WFB-NG hoạt động như bình thường. Hình ản
 
 ## Cài Windows PC
 
-Tải duy nhất file `OpenIPCPhoneBridge-Setup.exe`.
+Tải duy nhất file `OPB-v1.0.1-Setup.exe`.
 
 ### Bước 1: Chạy installer AIO
 
-Nhấp phải `OpenIPCPhoneBridge-Setup.exe` và chọn **Open/Run**. Không cần tải BAT, ZIP runtime hoặc DLL riêng.
+Nhấp phải `OPB-v1.0.1-Setup.exe` và chọn **Open/Run**. Không cần tải BAT, ZIP runtime hoặc DLL riêng.
 
 ### Bước 2: Tự cài app và dependencies
 
@@ -86,7 +86,7 @@ Lấy IPv4 của card Wi-Fi/hotspot trên laptop, nhập vào Android, rồi b�
 ## Xử lý lỗi thường gặp
 
 - **Không có hình:** kiểm tra cùng Wi-Fi, đúng IPv4 laptop, cổng `47002` và Windows Firewall.
-- **Thiếu DLL hoặc không mở được EXE:** chạy lại `OpenIPCPhoneBridge-Setup.exe` để cài lại trọn bộ app và dependencies.
+- **Thiếu DLL hoặc không mở được EXE:** chạy lại `OPB-v1.0.1-Setup.exe` để cài lại trọn bộ app và dependencies.
 - **Android không truyền:** cấp lại quyền ghi màn hình và tắt tiết kiệm pin cho ứng dụng.
 - **Không thấy camera:** ứng dụng này là cầu nối màn hình điện thoại; PixelPilot/WFB-NG vẫn chịu trách nhiệm nhận hình ảnh camera.
 
@@ -101,4 +101,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-deskto
 ctest --test-dir .\Desktop_app_nhận\build --output-on-failure
 ```
 
-APK được tạo trong `Android_app_phát/app/build/outputs/apk/debug/app-debug.apk`. Bộ Windows được tạo trong `Desktop_app_nhận/build/package`.
+APK được tạo trong `dist-mobile/OPB-v1.0.1.apk`. Bộ Windows được phát hành với tên `OPB-v1.0.1-Setup.exe`.
+
+## Quy ước phiên bản
+
+Mỗi bản cập nhật tăng version và đổi tên file theo mẫu `OPB-vX.Y.Z.apk` và `OPB-vX.Y.Z-Setup.exe`. Bản hiện tại là `v1.0.1`.

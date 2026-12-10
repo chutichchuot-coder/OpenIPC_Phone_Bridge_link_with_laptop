@@ -2,7 +2,12 @@ $ErrorActionPreference = 'Stop'
 
 $workspace = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $adb = Join-Path $workspace 'tools\android-sdk\platform-tools\adb.exe'
-$apk = Join-Path $workspace 'android_app_phat\app\build\outputs\apk\debug\app-debug.apk'
+$distribution = Join-Path $workspace 'dist-mobile'
+$apkFile = Get-ChildItem -LiteralPath $distribution -File -Filter 'OPB-v*.apk' -ErrorAction SilentlyContinue |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+$apk = if ($apkFile) { $apkFile.FullName } else {
+    Join-Path $workspace 'android_app_phat\app\build\outputs\apk\debug\app-debug.apk'
+}
 if (-not (Test-Path -LiteralPath $adb)) { throw 'ADB not found. Run setup-android-toolchain.ps1.' }
 if (-not (Test-Path -LiteralPath $apk)) { throw 'APK not found. Run build-android.ps1.' }
 
