@@ -12,7 +12,7 @@ OpenIPC Phone Bridge chuyển hình ảnh màn hình Android đang chạy PixelP
 
 ### Bước 1: Tải APK
 
-Tải file `OPB-v1.0.4.apk` về điện thoại Android.
+Tải file `OPB-v1.0.6.apk` về điện thoại Android.
 
 ### Bước 2: Cho phép cài APK
 
@@ -101,8 +101,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-deskto
 ctest --test-dir .\Desktop_app_nhận\build --output-on-failure
 ```
 
-APK được tạo trong `dist-mobile/OPB-v1.0.4.apk`. Bộ Windows được phát hành với tên `OPB-v1.0.1-Setup.exe`.
+APK được tạo trong `dist-mobile/OPB-v1.0.6.apk`. Bộ Windows được phát hành với tên `OPB-v1.0.1-Setup.exe`.
 
 ## Quy ước phiên bản
 
-Mỗi bản cập nhật tăng version và đổi tên file theo mẫu `OPB-vX.Y.Z.apk` và `OPB-vX.Y.Z-Setup.exe`. Bản mobile hiện tại là `v1.0.4`; bản Windows là `v1.0.1`.
+Mỗi bản cập nhật tăng version và đổi tên file theo mẫu `OPB-vX.Y.Z.apk` và `OPB-vX.Y.Z-Setup.exe`. Bản mobile hiện tại là `v1.0.6`; bản Windows là `v1.0.1`.

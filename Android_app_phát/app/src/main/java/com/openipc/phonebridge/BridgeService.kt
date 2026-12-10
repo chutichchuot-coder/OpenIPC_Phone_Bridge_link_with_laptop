@@ -1,5 +1,6 @@
 package com.openipc.phonebridge
 
+import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -12,6 +13,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.IBinder
 import android.util.Log
+import androidx.core.content.IntentCompat
 
 class BridgeService : Service() {
     private var streamer: ScreenStreamer? = null
@@ -31,15 +33,13 @@ class BridgeService : Service() {
         try {
             streamer?.stop()
             val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, -1)
-            val data = if (Build.VERSION.SDK_INT >= 33) {
-                intent.getParcelableExtra(EXTRA_PROJECTION_DATA, Intent::class.java)
-            } else {
-                @Suppress("DEPRECATION") intent.getParcelableExtra(EXTRA_PROJECTION_DATA)
-            }
+            val data = readProjectionData(intent)
             val host = intent.getStringExtra(EXTRA_DESTINATION)
                 ?: return fail("Missing laptop IP")
             val port = intent.getIntExtra(EXTRA_PORT, DEFAULT_PORT)
-            if (resultCode < 0 || data == null) return fail("Screen capture permission missing")
+            if (resultCode != Activity.RESULT_OK || data == null) {
+                return fail("Capture token missing; tap Start and Allow screen capture again")
+            }
 
             val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             val projection = requireNotNull(manager.getMediaProjection(resultCode, data)) {
@@ -99,6 +99,10 @@ class BridgeService : Service() {
         .setSmallIcon(android.R.drawable.presence_video_online)
         .setOngoing(true)
         .build()
+
+    private fun readProjectionData(source: Intent): Intent? {
+        return IntentCompat.getParcelableExtra(source, EXTRA_PROJECTION_DATA, Intent::class.java)
+    }
 
     companion object {
         private const val TAG = "OpenIPCPhoneBridge"

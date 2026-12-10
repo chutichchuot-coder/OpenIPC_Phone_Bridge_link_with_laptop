@@ -21,18 +21,26 @@ class MainActivity : ComponentActivity() {
     private val notificationRequest = 902
     private var projectionResultCode: Int? = null
     private var projectionData: Intent? = null
+    private var startAfterProjection = false
+    private var projectionRequestInFlight = false
     private lateinit var status: TextView
     private lateinit var destination: EditText
     private lateinit var port: EditText
     private val projectionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
+        projectionRequestInFlight = false
         val data = result.data
         if (result.resultCode == Activity.RESULT_OK && data != null) {
             projectionResultCode = result.resultCode
-            projectionData = data
+            projectionData = Intent(data)
             status.text = "Capture allowed. Enter the laptop IP and press Start."
+            if (startAfterProjection) {
+                startAfterProjection = false
+                startBridge()
+            }
         } else {
+            startAfterProjection = false
             projectionResultCode = null
             projectionData = null
             status.text = "Screen capture permission denied."
@@ -110,7 +118,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestProjection() {
+        if (projectionRequestInFlight) return
         val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        projectionRequestInFlight = true
         projectionLauncher.launch(manager.createScreenCaptureIntent())
     }
 
@@ -120,7 +130,9 @@ class MainActivity : ComponentActivity() {
         val host = destination.text.toString().trim()
         val targetPort = port.text.toString().trim().toIntOrNull()
         if (resultCode == null || data == null) {
-            status.text = "Grant screen capture permission first."
+            startAfterProjection = true
+            status.text = "Choose Start now in the screen capture dialog."
+            requestProjection()
             return
         }
         if (host.isBlank() || targetPort !in 1..65535) {
@@ -136,6 +148,8 @@ class MainActivity : ComponentActivity() {
             putExtra(BridgeService.EXTRA_PORT, targetPort)
         }
         ContextCompat.startForegroundService(this, intent)
+        projectionResultCode = null
+        projectionData = null
         status.text = "Streaming to $host:$targetPort"
     }
 
