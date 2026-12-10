@@ -12,16 +12,12 @@ import android.os.IBinder
 
 class BridgeService : Service() {
     private var streamer: ScreenStreamer? = null
+    private lateinit var notificationManager: NotificationManager
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action != ACTION_START) return START_NOT_STICKY
         createChannel()
-        val notification = Notification.Builder(this, CHANNEL_ID)
-            .setContentTitle("OpenIPC Phone Bridge")
-            .setContentText("Streaming PixelPilot over Wi-Fi")
-            .setSmallIcon(android.R.drawable.presence_video_online)
-            .setOngoing(true)
-            .build()
+        val notification = buildNotification("Starting PixelPilot stream")
 
         startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
 
@@ -38,7 +34,9 @@ class BridgeService : Service() {
 
         val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         val projection = manager.getMediaProjection(resultCode, data)
-        streamer = ScreenStreamer(this, projection, host, port)
+        streamer = ScreenStreamer(this, projection, host, port) { status ->
+            notificationManager.notify(NOTIFICATION_ID, buildNotification(status))
+        }
         streamer?.start()
         return START_NOT_STICKY
     }
@@ -52,11 +50,18 @@ class BridgeService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun createChannel() {
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(
+        notificationManager = getSystemService(NotificationManager::class.java)
+        notificationManager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "OpenIPC bridge", NotificationManager.IMPORTANCE_LOW)
         )
     }
+
+    private fun buildNotification(text: String): Notification = Notification.Builder(this, CHANNEL_ID)
+        .setContentTitle("OpenIPC Phone Bridge")
+        .setContentText(text.take(160))
+        .setSmallIcon(android.R.drawable.presence_video_online)
+        .setOngoing(true)
+        .build()
 
     companion object {
         const val ACTION_START = "com.openipc.phonebridge.START"

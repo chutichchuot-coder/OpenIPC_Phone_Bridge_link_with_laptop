@@ -7,9 +7,11 @@ import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.projection.MediaProjection
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.HandlerThread
-import android.util.DisplayMetrics
+import android.util.Log
 import android.view.Surface
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -17,7 +19,8 @@ class ScreenStreamer(
     private val context: Context,
     private val projection: MediaProjection,
     private val host: String,
-    private val port: Int
+    private val port: Int,
+    private val onStatus: (String) -> Unit = {}
 ) {
     private val running = AtomicBoolean(false)
     private val thread = HandlerThread("openipc-bridge-encoder")
@@ -25,6 +28,7 @@ class ScreenStreamer(
     private var codec: MediaCodec? = null
     private var inputSurface: Surface? = null
     private var display: VirtualDisplay? = null
+    private var sendFailureReported = false
 
     fun start() {
         if (!running.compareAndSet(false, true)) return
@@ -41,12 +45,14 @@ class ScreenStreamer(
 
     private fun setupAndDrain() {
         try {
+            bindToWifi()
             val metrics = context.resources.displayMetrics
             val width = even((metrics.widthPixels * 0.75f).toInt().coerceIn(640, 1280))
             val height = even((metrics.heightPixels * width.toFloat() / metrics.widthPixels).toInt().coerceIn(360, 720))
             val bitrate = if (width >= 1280) 9_000_000 else 5_000_000
 
             check(NativeBridge.start(host, port)) { "Không mở được UDP tới $host:$port" }
+            onStatus("UDP ready: $host:$port")
             val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
                 setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
                 setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
@@ -84,7 +90,9 @@ class ScreenStreamer(
                             buffer.limit(info.offset + info.size)
                             buffer.get(data)
                             val key = (info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0
-                            NativeBridge.sendAccessUnit(data, 0, data.size, info.presentationTimeUs, key)
+                            if (!NativeBridge.sendAccessUnit(data, 0, data.size, info.presentationTimeUs, key)) {
+                                reportSendFailure()
+                            }
                         }
                         codec?.releaseOutputBuffer(index, false)
                     }
@@ -99,16 +107,37 @@ class ScreenStreamer(
                                 val bytes = ByteArray(copy.remaining())
                                 copy.get(bytes)
                                 if (bytes.isNotEmpty()) {
-                                    NativeBridge.sendAccessUnit(bytes, 0, bytes.size, 0L, true)
+                                    if (!NativeBridge.sendAccessUnit(bytes, 0, bytes.size, 0L, true)) {
+                                        reportSendFailure()
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
-        } catch (_: Throwable) {
+        } catch (error: Throwable) {
+            Log.e(TAG, "Screen streamer stopped", error)
+            onStatus("Stream error: ${error.javaClass.simpleName}: ${error.message ?: "unknown"}")
             release()
         }
+    }
+
+    private fun bindToWifi() {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        val wifi = connectivity.allNetworks.firstOrNull { network ->
+            connectivity.getNetworkCapabilities(network)
+                ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+        } ?: return
+        if (connectivity.bindProcessToNetwork(wifi)) {
+            onStatus("Wi-Fi route selected")
+        }
+    }
+
+    private fun reportSendFailure() {
+        if (sendFailureReported) return
+        sendFailureReported = true
+        onStatus("UDP send failed: $host:$port")
     }
 
     private fun release() {
@@ -127,4 +156,8 @@ class ScreenStreamer(
     }
 
     private fun even(value: Int): Int = if (value % 2 == 0) value else value - 1
+
+    private companion object {
+        const val TAG = "OpenIPCPhoneBridge"
+    }
 }
