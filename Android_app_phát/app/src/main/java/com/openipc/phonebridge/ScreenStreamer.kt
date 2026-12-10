@@ -45,6 +45,7 @@ class ScreenStreamer(
 
     private fun setupAndDrain() {
         try {
+            onStatus("Encoder thread started")
             bindToWifi()
             val metrics = context.resources.displayMetrics
             val width = even((metrics.widthPixels * 0.75f).toInt().coerceIn(640, 1280))
@@ -62,11 +63,13 @@ class ScreenStreamer(
                 if (android.os.Build.VERSION.SDK_INT >= 30) setInteger(MediaFormat.KEY_MAX_B_FRAMES, 0)
             }
 
+            onStatus("Creating H.264 encoder")
             codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC).also {
                 it.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
                 inputSurface = it.createInputSurface()
                 it.start()
             }
+            onStatus("Encoder ready")
             display = projection.createVirtualDisplay(
                 "OpenIPC Phone Bridge",
                 width,
@@ -77,6 +80,7 @@ class ScreenStreamer(
                 null,
                 handler
             )
+            onStatus("Screen capture attached")
 
             val info = MediaCodec.BufferInfo()
             while (running.get()) {

@@ -8,11 +8,16 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.projection.MediaProjectionManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.IBinder
 
 class BridgeService : Service() {
     private var streamer: ScreenStreamer? = null
     private lateinit var notificationManager: NotificationManager
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var startupReported = false
+    private var serviceDestroyed = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action != ACTION_START) return START_NOT_STICKY
@@ -35,13 +40,29 @@ class BridgeService : Service() {
         val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         val projection = manager.getMediaProjection(resultCode, data)
         streamer = ScreenStreamer(this, projection, host, port) { status ->
-            notificationManager.notify(NOTIFICATION_ID, buildNotification(status))
+            startupReported = true
+            mainHandler.post {
+                if (::notificationManager.isInitialized) {
+                    notificationManager.notify(NOTIFICATION_ID, buildNotification(status))
+                }
+            }
         }
+        startupReported = false
         streamer?.start()
+        mainHandler.postDelayed({
+            if (!startupReported && !serviceDestroyed) {
+                notificationManager.notify(
+                    NOTIFICATION_ID,
+                    buildNotification("Stream startup timeout")
+                )
+            }
+        }, 5000)
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        serviceDestroyed = true
+        mainHandler.removeCallbacksAndMessages(null)
         streamer?.stop()
         streamer = null
         super.onDestroy()
