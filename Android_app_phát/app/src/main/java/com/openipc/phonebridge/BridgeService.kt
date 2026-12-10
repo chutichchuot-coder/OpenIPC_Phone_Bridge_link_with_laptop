@@ -1,0 +1,71 @@
+package com.openipc.phonebridge
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.Service
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.media.projection.MediaProjectionManager
+import android.os.Build
+import android.os.IBinder
+
+class BridgeService : Service() {
+    private var streamer: ScreenStreamer? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action != ACTION_START) return START_NOT_STICKY
+        createChannel()
+        val notification = Notification.Builder(this, CHANNEL_ID)
+            .setContentTitle("OpenIPC Phone Bridge")
+            .setContentText("Streaming PixelPilot over Wi-Fi")
+            .setSmallIcon(android.R.drawable.presence_video_online)
+            .setOngoing(true)
+            .build()
+
+        startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+
+        streamer?.stop()
+        val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, -1)
+        val data = if (Build.VERSION.SDK_INT >= 33) {
+            intent.getParcelableExtra(EXTRA_PROJECTION_DATA, Intent::class.java)
+        } else {
+            @Suppress("DEPRECATION") intent.getParcelableExtra(EXTRA_PROJECTION_DATA)
+        }
+        val host = intent.getStringExtra(EXTRA_DESTINATION) ?: return START_NOT_STICKY
+        val port = intent.getIntExtra(EXTRA_PORT, DEFAULT_PORT)
+        if (resultCode < 0 || data == null) return START_NOT_STICKY
+
+        val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        val projection = manager.getMediaProjection(resultCode, data)
+        streamer = ScreenStreamer(this, projection, host, port)
+        streamer?.start()
+        return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        streamer?.stop()
+        streamer = null
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun createChannel() {
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, "OpenIPC bridge", NotificationManager.IMPORTANCE_LOW)
+        )
+    }
+
+    companion object {
+        const val ACTION_START = "com.openipc.phonebridge.START"
+        const val EXTRA_RESULT_CODE = "result_code"
+        const val EXTRA_PROJECTION_DATA = "projection_data"
+        const val EXTRA_DESTINATION = "destination"
+        const val EXTRA_PORT = "port"
+        const val CHANNEL_ID = "openipc_bridge"
+        const val NOTIFICATION_ID = 47002
+        const val DEFAULT_PORT = 47002
+    }
+}

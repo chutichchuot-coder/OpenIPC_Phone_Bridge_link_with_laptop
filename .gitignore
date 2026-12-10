@@ -1,0 +1,37 @@
+# Local toolchains and generated metadata
+tools/
+.codebase-memory/
+aqtinstall.log
+
+# Build outputs and test evidence
+**/build/
+**/build-*/
+**/.gradle/
+**/.kotlin/
+**/.cxx/
+**/externalNativeBuild/
+**/CMakeFiles/
+**/CMakeCache.txt
+**/cmake_install.cmake
+**/compile_commands.json
+**/.ninja_*
+**/*.ninja
+**/audit/
+
+# Local aliases used by the Windows build scripts (junctions)
+android_app_phat/
+desktop_app_nhan/
+
+# Distribution artifacts and signing material
+dist/
+dist-laptop/
+*.apk
+*.aab
+*.jks
+*.keystore
+local.properties
+
+# IDE and local logs
+.vscode/
+.idea/
+*.log
