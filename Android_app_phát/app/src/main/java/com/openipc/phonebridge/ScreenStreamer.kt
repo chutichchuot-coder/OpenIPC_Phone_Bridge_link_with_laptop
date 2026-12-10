@@ -8,7 +8,6 @@ import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.projection.MediaProjection
 import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.HandlerThread
 import android.util.Log
@@ -47,7 +46,7 @@ class ScreenStreamer(
     private fun setupAndDrain() {
         try {
             onStatus("Encoder thread started")
-            bindToWifi()
+            useSystemNetworkRoute()
             val metrics = context.resources.displayMetrics
             val width = even((metrics.widthPixels * 0.75f).toInt().coerceIn(640, 1280))
             val height = even((metrics.heightPixels * width.toFloat() / metrics.widthPixels).toInt().coerceIn(360, 720))
@@ -128,14 +127,10 @@ class ScreenStreamer(
         }
     }
 
-    private fun bindToWifi() {
+    private fun useSystemNetworkRoute() {
         val connectivity = context.getSystemService(ConnectivityManager::class.java)
-        val wifi = connectivity.allNetworks.firstOrNull { network ->
-            connectivity.getNetworkCapabilities(network)
-                ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
-        } ?: return
-        if (connectivity.bindProcessToNetwork(wifi)) {
-            onStatus("Wi-Fi route selected")
+        if (connectivity.bindProcessToNetwork(null)) {
+            onStatus("System network route selected")
         }
     }
 
