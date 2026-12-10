@@ -32,6 +32,7 @@ class ScreenStreamer(
 
     fun start() {
         if (!running.compareAndSet(false, true)) return
+        onStatus("Encoder thread launching")
         thread.start()
         handler = Handler(thread.looper)
         handler.post { setupAndDrain() }

@@ -13,17 +13,31 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 
 class MainActivity : ComponentActivity() {
-    private val captureRequest = 901
     private val notificationRequest = 902
     private var projectionResultCode: Int? = null
     private var projectionData: Intent? = null
     private lateinit var status: TextView
     private lateinit var destination: EditText
     private lateinit var port: EditText
+    private val projectionLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val data = result.data
+        if (result.resultCode == Activity.RESULT_OK && data != null) {
+            projectionResultCode = result.resultCode
+            projectionData = data
+            status.text = "Capture allowed. Enter the laptop IP and press Start."
+        } else {
+            projectionResultCode = null
+            projectionData = null
+            status.text = "Screen capture permission denied."
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -97,7 +111,7 @@ class MainActivity : ComponentActivity() {
 
     private fun requestProjection() {
         val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        startActivityForResult(manager.createScreenCaptureIntent(), captureRequest)
+        projectionLauncher.launch(manager.createScreenCaptureIntent())
     }
 
     private fun startBridge() {
@@ -125,13 +139,4 @@ class MainActivity : ComponentActivity() {
         status.text = "Streaming to $host:$targetPort"
     }
 
-    @Deprecated("Deprecated by Android, kept for API 29 compatibility")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == captureRequest && resultCode == Activity.RESULT_OK && data != null) {
-            projectionResultCode = resultCode
-            projectionData = data
-            status.text = "Capture allowed. Enter the laptop IP and press Start."
-        }
-    }
 }

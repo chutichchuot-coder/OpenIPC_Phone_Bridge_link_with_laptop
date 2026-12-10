@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.IBinder
+import android.util.Log
 
 class BridgeService : Service() {
     private var streamer: ScreenStreamer? = null
@@ -21,43 +22,58 @@ class BridgeService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action != ACTION_START) return START_NOT_STICKY
+        serviceDestroyed = false
         createChannel()
         val notification = buildNotification("Starting PixelPilot stream")
 
         startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
 
-        streamer?.stop()
-        val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, -1)
-        val data = if (Build.VERSION.SDK_INT >= 33) {
-            intent.getParcelableExtra(EXTRA_PROJECTION_DATA, Intent::class.java)
-        } else {
-            @Suppress("DEPRECATION") intent.getParcelableExtra(EXTRA_PROJECTION_DATA)
-        }
-        val host = intent.getStringExtra(EXTRA_DESTINATION) ?: return START_NOT_STICKY
-        val port = intent.getIntExtra(EXTRA_PORT, DEFAULT_PORT)
-        if (resultCode < 0 || data == null) return START_NOT_STICKY
+        try {
+            streamer?.stop()
+            val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, -1)
+            val data = if (Build.VERSION.SDK_INT >= 33) {
+                intent.getParcelableExtra(EXTRA_PROJECTION_DATA, Intent::class.java)
+            } else {
+                @Suppress("DEPRECATION") intent.getParcelableExtra(EXTRA_PROJECTION_DATA)
+            }
+            val host = intent.getStringExtra(EXTRA_DESTINATION)
+                ?: return fail("Missing laptop IP")
+            val port = intent.getIntExtra(EXTRA_PORT, DEFAULT_PORT)
+            if (resultCode < 0 || data == null) return fail("Screen capture permission missing")
 
-        val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        val projection = manager.getMediaProjection(resultCode, data)
-        streamer = ScreenStreamer(this, projection, host, port) { status ->
-            startupReported = true
-            mainHandler.post {
-                if (::notificationManager.isInitialized) {
-                    notificationManager.notify(NOTIFICATION_ID, buildNotification(status))
+            val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+            val projection = requireNotNull(manager.getMediaProjection(resultCode, data)) {
+                "Media projection unavailable"
+            }
+            startupReported = false
+            streamer = ScreenStreamer(this, projection, host, port) { status ->
+                publishStatus(status)
+            }
+            streamer?.start()
+            mainHandler.postDelayed({
+                if (!startupReported && !serviceDestroyed) {
+                    publishStatus("Stream startup timeout")
                 }
+            }, 5000)
+        } catch (error: Throwable) {
+            Log.e(TAG, "Bridge service failed to start", error)
+            fail("Service error: ${error.javaClass.simpleName}: ${error.message ?: "unknown"}")
+        }
+        return START_NOT_STICKY
+    }
+
+    private fun fail(message: String): Int {
+        publishStatus(message)
+        return START_NOT_STICKY
+    }
+
+    private fun publishStatus(status: String) {
+        startupReported = true
+        mainHandler.post {
+            if (!serviceDestroyed && ::notificationManager.isInitialized) {
+                notificationManager.notify(NOTIFICATION_ID, buildNotification(status))
             }
         }
-        startupReported = false
-        streamer?.start()
-        mainHandler.postDelayed({
-            if (!startupReported && !serviceDestroyed) {
-                notificationManager.notify(
-                    NOTIFICATION_ID,
-                    buildNotification("Stream startup timeout")
-                )
-            }
-        }, 5000)
-        return START_NOT_STICKY
     }
 
     override fun onDestroy() {
@@ -85,6 +101,7 @@ class BridgeService : Service() {
         .build()
 
     companion object {
+        private const val TAG = "OpenIPCPhoneBridge"
         const val ACTION_START = "com.openipc.phonebridge.START"
         const val EXTRA_RESULT_CODE = "result_code"
         const val EXTRA_PROJECTION_DATA = "projection_data"
