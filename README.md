@@ -1,3 +1,6 @@
+**Lý do tôi làm app này: do có lỗi trong quá trình kết nối giữa bộ thu dongle của mạch phát nhận camera VTX VRX với laptop của tôi nên laptop tôi không thể đọc cổng USB/BUS. Tôi làm ra app này để giải quyết triệt để bài toán khó khăn và gặp lỗi của mình, cũng mong muốn đóng góp cho cộng đồng. Anh em cứ việc dùng hay biến tấu thỏa thích (Giấy phép: MIT)**
+
+
 # OpenIPC Phone Bridge (OPB)
 
 OpenIPC Phone Bridge chuyển hình ảnh màn hình Android đang chạy PixelPilot/WFB-NG tới laptop Windows qua mạng nội bộ. Ứng dụng không flash firmware, không thay đổi WFB-NG và không đọc hoặc sửa `gs.key`.
