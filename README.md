@@ -1,4 +1,4 @@
-**Lý do tôi làm app này: do có lỗi trong quá trình kết nối giữa bộ thu dongle của mạch phát nhận camera VTX VRX với laptop của tôi nên laptop tôi không thể đọc cổng USB/BUS. Tôi làm ra app này để giải quyết triệt để bài toán khó khăn và gặp lỗi của mình, cũng mong muốn đóng góp cho cộng đồng. Anh em cứ việc dùng hay biến tấu thỏa thích (Giấy phép: MIT)**
+**Lý do tôi làm app này: Do có lỗi phát sinh trong quá trình kết nối giữa bộ thu dongle của mạch phát nhận camera VTX VRX với laptop của tôi nên laptop tôi không thể đọc được cổng USB/BUS. Tôi làm ra app này để giải quyết triệt để bài toán khó khăn và gặp lỗi của mình, cũng mong muốn đóng góp cho cộng đồng mã nguồn mở và các đồng chí đang gặp vấn đề đồng cảnh ngộ. Anh em cứ việc dùng hay biến tấu thỏa thích (Giấy phép: MIT)**
 
 
 # OpenIPC Phone Bridge (OPB)
