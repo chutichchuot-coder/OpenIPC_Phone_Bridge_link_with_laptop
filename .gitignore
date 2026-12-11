@@ -25,6 +25,7 @@ desktop_app_nhan/
 # Distribution artifacts and signing material
 dist/
 dist-laptop/
+dist-laptop-ai/
 dist-mobile/
 *.apk
 *.aab
